@@ -1,0 +1,31 @@
+import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
+import { NextRequest, NextResponse } from 'next/server';
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  const body = (await request.json()) as HandleUploadBody;
+
+  try {
+    const jsonResponse = await handleUpload({
+      body,
+      request,
+      onBeforeGenerateToken: async () => {
+        // Add any validation logic here
+        return {
+          allowedContentTypes: ['application/pdf'],
+          validUntil: Date.now() + 60 * 60 * 1000, // 1 hour
+        };
+      },
+      onUploadCompleted: async ({ blob }) => {
+        // Optional: Handle upload completion
+        console.log('Upload completed:', blob.url);
+      },
+    });
+
+    return NextResponse.json(jsonResponse);
+  } catch (error) {
+    return NextResponse.json(
+      { error: (error as Error).message },
+      { status: 400 },
+    );
+  }
+}
